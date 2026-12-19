@@ -1,3 +1,5 @@
+#include "morse.h"   
+
 int redLED=7;
 int dit=100;
 int dah=500;
@@ -29,11 +31,3 @@ void loop() {
   Serial.println("S");
   delay(dah*4);
 }
-
-void blinkSignal(int duration, int pinNr, int shortBlink){
-  digitalWrite(pinNr, HIGH);
-  delay(duration);
-  digitalWrite(pinNr, LOW);
-  delay(shortBlink);
-}
-
