@@ -1,3 +1,21 @@
+// ============================================================
+// 07 - PWM breathing fade on 4 LEDs
+// ------------------------------------------------------------
+// What it does:
+//   4 LEDs fade in, then fade out ("breathing"), forever.
+//   Each LED is dimmer than the previous one (level, /2, /4, /8).
+// Wiring (each: pin -> 220 ohm -> LED -> GND), PWM pins only (~):
+//   pins 3, 5, 6, 9
+// Concepts:
+//   analogWrite(pin, 0-255) = PWM: % of time the pin is at 5 V.
+//   Only ~ pins do PWM. Range is 8 bits: above 255 it wraps around.
+//   Two loops one AFTER the other (sequential): up, then down.
+//   Counting down: condition must be i >= END value (not <=).
+//   Dividing (not adding) keeps a visible brightness ratio,
+//   because the eye sees light logarithmically.
+//   Integer division drops decimals: 10 / 8 = 1.
+// ============================================================
+
 int pinNr3 = 3;
 int pinNr5 = 5;
 int pinNr6 = 6;
