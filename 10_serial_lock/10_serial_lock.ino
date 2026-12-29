@@ -6,6 +6,10 @@ int attempts = 3;
 const int lockTime = 5000;
 const int accessTime = 5000;
 
+unsigned long lastBlink = 0;    // when the red LED last changed
+bool redOn = true;              // current state of the red LED
+const unsigned long blinkInterval = 250;
+
 void setup() {
 Serial.begin(9600);
 pinMode(greenLED, OUTPUT);
@@ -23,7 +27,7 @@ while(attempts > 0){
 
 
   while(Serial.available() == 0){
-    
+    updateRedLED();
   }
   userInput = Serial.parseInt();
   clearInput();
@@ -56,5 +60,20 @@ void clearInput() {
   delay(10);                        // let the last bytes arrive
   while (Serial.available() > 0) {  // while the buffer is not empty
     Serial.read();                  // remove one character and ignore it
+  }
+}
+
+// Solid red while no wrong PIN was entered.
+// Blinking red after at least one wrong PIN (attempts < 3).
+// Non-blocking: call it as often as possible.
+void updateRedLED() {
+  if (attempts == 3) {                 // nobody failed yet
+    digitalWrite(redLED, HIGH);
+    return;                            // exit the function here
+  }
+  if (millis() - lastBlink >= blinkInterval) {
+    lastBlink = millis();
+    redOn = !redOn;                    // flip: true <-> false
+    digitalWrite(redLED, redOn);
   }
 }
