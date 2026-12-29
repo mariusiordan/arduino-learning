@@ -21,9 +21,12 @@ while(attempts > 0){
   Serial.println("Secure System!!!");
   Serial.println("Please enter PIN: ");
 
+
   while(Serial.available() == 0){
+    
   }
   userInput = Serial.parseInt();
+  clearInput();
   digitalWrite(redLED,    userInput == accessCode ? LOW : HIGH);
   digitalWrite(greenLED,    userInput == accessCode ? HIGH : LOW);
   if (userInput == accessCode){
@@ -44,4 +47,14 @@ while(attempts > 0){
 }
   
   attempts = 3;
+}
+
+// Discard any characters left in the serial buffer.
+// parseInt() leaves the line ending ('\n' or '\r') behind,
+// and it would be read as a second, wrong PIN.
+void clearInput() {
+  delay(10);                        // let the last bytes arrive
+  while (Serial.available() > 0) {  // while the buffer is not empty
+    Serial.read();                  // remove one character and ignore it
+  }
 }

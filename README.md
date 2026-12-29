@@ -41,3 +41,26 @@ ESP32 projects and IoT security research.
 
 - Arduino IDE 2.x on macOS (Apple Silicon, needs Rosetta for avr-gcc)
 - Board: Arduino UNO R3 (ATmega328P, 16 MHz, 32 KB flash, 2 KB SRAM)
+
+### Serial lock: one PIN was checked twice
+
+**Symptom:** the program ran without errors but the input PIN was read as two inputs and the program count as try a second empty new line.
+
+**Cause:** `Serial.parseInt()` - reads the digits but leaves the line ending ('\n') in the serial buffer, and on the next pass, the program saw the data waiting, found no digits and time out after 1 sec and returned 0, which counted as a wrong PIN.
+**Fix:** I wrote `clearInput()`, which empties the buffer right after
+each read.
+**Lesson:** Wait for input, read it, then clean up, the leftover input can
+change what a program does, so it matters for security too.
+
+while(Serial.available() == 0){
+    
+  }
+  userInput = Serial.parseInt();
+  clearInput();
+
+void clearInput() {
+  delay(10);                        
+  while (Serial.available() > 0) {  
+    Serial.read();                  
+  }
+}
