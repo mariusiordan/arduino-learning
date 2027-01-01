@@ -1,4 +1,5 @@
 #include <EEPROM.h>
+
 const int attemptsAddr = 0;    // EEPROM address of the counter
 const int maxAttempts = 3;
 int attempts;                  // loaded from EEPROM in setup()
@@ -6,7 +7,7 @@ int attempts;                  // loaded from EEPROM in setup()
 const int redPin = 9;
 const int greenPin = 10;
 const int bluePin = 11;
-const int buzzPin = 8;
+const int buzzPin = 2;
 String userInput;
 const String accessCode = "1234";
 const int lockTime = 5000;
@@ -26,6 +27,9 @@ attempts = EEPROM.read(attemptsAddr);
 if (attempts > maxAttempts) {  // first run: empty EEPROM = 255
   saveAttempts(maxAttempts);
 }
+Serial.print("Attempts loaded from EEPROM: ");
+Serial.println(attempts);
+
 }
 
 void loop() {
@@ -48,12 +52,7 @@ while(attempts > 0){
   //userInput.toLowerCase();
 
   if (userInput == accessCode){
-    setColor(0, 255, 0);
-    buzzTone(buzzPin, 2, 200);
-    Serial.println("Access granted!");
-    Serial.println("Welcome!");
-    delay(accessTime);
-    saveAttempts(maxAttempts);
+    grantAccess();
     break;
   }else{
    
@@ -127,9 +126,30 @@ void saveAttempts(int value) {
 
 // Full lockout, then give the attempts back
 void lockSystem() {
-  Serial.println("System locked!");
+  Serial.println("================================");
+  Serial.println("       SECURITY ALERT!");
+  Serial.println("================================");
+  Serial.println("Unauthorized access attempt detected!");
+  Serial.println("Too many incorrect PIN attempts.");
+  Serial.println("WARNING: System will be locked!");
+  Serial.println("Please wait 5 seconds.");
   setColor(255, 0, 0);
   buzzTone(buzzPin, 5, 200);
   delay(lockTime);
   saveAttempts(maxAttempts);   // only AFTER the lockout
+  Serial.println("System unlocked.");
+  Serial.println("You may try again.");
+}
+
+void grantAccess() {
+  setColor(0, 255, 0);
+
+  buzzTone(buzzPin, 2, 200);
+
+  Serial.println("Access granted!");
+  Serial.println("Welcome!");
+
+  delay(accessTime);
+
+  saveAttempts(maxAttempts);
 }
