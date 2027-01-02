@@ -3,7 +3,7 @@
 Functions I can copy into any sketch. Each one has: what it does, the code, and **how it works**.
 Part 1 = functions already used in this repo. Part 2 = more advanced ones for upcoming projects.
 
-Rule for every function here: it gets what it needs as **parameters** (or uses only its own `static` variables), so it can be moved to a `.h` / `.cpp` library without changes.
+Rule for every function here: it gets what it needs as **parameters** (or uses only its own `static` variables), so it can be moved to a `.h` / `.cpp` library without changes. Exceptions: `setColor()` and `setLevel()` have fixed pins, so pass the pins as parameters before moving them.
 
 ---
 
@@ -78,7 +78,10 @@ void clearInput() {
 ```
 **How it works:** `parseInt()` stops at the first non-digit and leaves `\n` / `\r` in the buffer.
 Next time, the program sees "data waiting", finds no number, and reads **0**. Call this right after `parseInt()`.
-Not needed with `readStringUntil('\n')` (it consumes the `\n` itself).
+`readStringUntil('\n')` consumes the `\n` itself, so you don't need it *after* that one.
+
+**Security use:** also call it right *before* waiting for a PIN. Bytes that arrive during `delay()` stay in the
+buffer, so a PIN sent during a lockout would be accepted the moment the lockout ends. `clearInput()` throws it away.
 
 ## `readLine()`: read a clean line of text
 ```cpp
@@ -137,6 +140,61 @@ void maskedEcho(String input) {
 }
 ```
 **How it works:** `length()` = number of characters; print one `*` for each. The user sees how many digits they typed, nobody sees the PIN.
+
+## `buzzTone()`: several beeps on an active buzzer
+```cpp
+void buzzTone(int pin, int times, int duration) {
+  for (int i = 0; i < times; i++) {
+    digitalWrite(pin, HIGH);
+    delay(duration);
+    digitalWrite(pin, LOW);
+    delay(duration);
+  }
+}
+// buzzTone(2, 2, 200);   access granted: 2 short beeps
+// buzzTone(2, 1, 1000);  wrong PIN: 1 long beep
+```
+**How it works:** an **active** buzzer makes its own sound, so HIGH = sound, LOW = silence.
+Total time is `times * 2 * duration` ms, and it is blocking. On a **passive** buzzer you only hear clicks: use `beep()` (Part 2).
+
+## `loadCounter()` / `saveCounter()`: a counter that survives RESET
+```cpp
+#include <EEPROM.h>
+
+// Read a saved counter; an invalid value means "never saved", so use maxValue
+int loadCounter(int addr, int maxValue) {
+  int value = EEPROM.read(addr);     // blank EEPROM reads 255
+  if (value > maxValue) {
+    value = maxValue;
+  }
+  return value;
+}
+
+void saveCounter(int addr, int value) {   // value 0-255 (one byte)
+  EEPROM.update(addr, value);             // writes only if it changed
+}
+
+// setup():         attempts = loadCounter(0, 3);
+// after wrong PIN: attempts--; saveCounter(0, attempts);
+```
+**How it works:** variables in RAM are lost at RESET, EEPROM is not. Save **right after** the counter changes,
+before any beep or delay, or a quick RESET skips the save. `maxValue` must be below 255, or a blank cell looks valid.
+General version of `saveAttempts()` from sketch 16.
+
+## `sensorResistance()`: resistance from a voltage divider
+```cpp
+// Wiring: 5V -> sensor -> analog pin -> fixed resistor -> GND
+float sensorResistance(int raw, float fixedR) {
+  if (raw <= 0) {
+    return -1;                       // no signal: avoid dividing by zero
+  }
+  return fixedR * (1023.0 / raw - 1.0);
+}
+// sensorResistance(685, 10000);  -> about 4900 ohm (light)
+// sensorResistance(200, 10000);  -> about 41000 ohm (covered)
+```
+**How it works:** the pin can only measure voltage, so the unknown resistance is calculated from the known one.
+Works for any resistive sensor (photoresistor, thermistor). If the sensor is on the GND side, the formula is different.
 
 ---
 
@@ -213,7 +271,7 @@ int clampInput(int value, int minV, int maxV) {
 // analogWrite(pin, constrain(userValue, 0, 255));
 ```
 **How it works:** `constrain()` returns `minV` if below, `maxV` if above, otherwise the value.
-Always validate input from Serial/network before using it: 300 in `analogWrite` wraps to 44, -5 does worse.
+Always validate input from Serial/network before using it: 300 in `analogWrite` wraps to 44, and -5 wraps to 251 (almost full brightness).
 **Input validation = basic security habit.**
 
 ## `buttonPressed()`: clean button press (debounce)
@@ -279,7 +337,7 @@ EEPROM.get(10, big);           // read it back
 ```
 **How it works:** the UNO has 1 KB of EEPROM that keeps data without power.
 Limited to ~100,000 writes per cell, so use `update()`/`put()` (they skip writing if the value is the same).
-Idea: store the failed-attempts counter so a reset doesn't clear the lockout.
+Used in sketch 16 for the failed-attempts counter: see `loadCounter()` / `saveCounter()` in Part 1.
 **Security note:** EEPROM can be read by anyone with physical access + a programmer. Never treat it as secret storage.
 
 ---
